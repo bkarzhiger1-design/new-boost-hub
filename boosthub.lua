@@ -259,12 +259,12 @@ end
 local Window = WindUI:CreateWindow({
     Title = "Boost Hub",
     Icon = "rocket",
-    Author = "v1.0.0 | made by xeavz",
+    SubTitle = "v1.0.0 | made by xeavz",
     TabWidth = 160,
-    Size = UDim2.fromOffset(580, 460),
+    Size = UDim2.fromOffset(600, 520),
     Theme = "Dark",
     ToggleKey = Enum.KeyCode.RightControl,
-    Transparent = true,
+    Transparent = false,
     HideSearchBar = false,
     User = {
         Enabled = true,
@@ -485,7 +485,7 @@ MainTab:Button({
     Callback = function()
         WindUI:Notify({
             Title = "Boost Hub - Update Log",
-            Content = "[+] Added Auto Avoid Obstacles (Chairs, Trampolines, Piano, Obby) [Suggested by Amy_nggg]\n[+] Added Multi-Chat Spammer for Auto Beg [Suggested by Amy_nggg]\n[+] Added Timed Auto Server Hop [Suggested by Amy_nggg]\n[+] Fixed Auto Load Configuration execution sequence\n[+] Added Hop To Most Players Server [NEW]",
+            Content = "[+] Added Winter Wonderland: Find All 12 Elfes with instant ProximityPrompt & 5s hold [NEW]\n[+] Added Auto Avoid Obstacles (Chairs, Trampolines, Piano, Obby) [Suggested by Amy_nggg]\n[+] Added Multi-Chat Spammer for Auto Beg [Suggested by Amy_nggg]\n[+] Added Timed Auto Server Hop [Suggested by Amy_nggg]\n[+] Fixed Auto Load Configuration execution sequence\n[+] Added Hop To Most Players Server [NEW]",
             Duration = 14
         })
     end,
@@ -1023,6 +1023,126 @@ local orbsToggle = EventsTab:Toggle({
     Value = getgenv().BoostHubConfig.AutoCollectOrbs,
     Callback = function(state)
         applyAutoCollectOrbs(state)
+    end,
+})
+EventsTab:Section({ Title = "Winter Wonderland" })
+local function getTargetCFrame(obj)
+    if not obj then return nil end
+    if obj:IsA("BasePart") then
+        return obj.CFrame
+    elseif obj:IsA("Model") then
+        if obj.PrimaryPart then
+            return obj.PrimaryPart.CFrame
+        end
+        local ok, cf = pcall(function() return obj:GetPivot() end)
+        if ok and cf then return cf end
+        local part = obj:FindFirstChildWhichIsA("BasePart", true)
+        if part then return part.CFrame end
+    end
+    local part = obj:FindFirstChildWhichIsA("BasePart", true)
+    if part then return part.CFrame end
+    return nil
+end
+local function findElfPrompt(elfObj, elfPos)
+    if not elfObj then return nil end
+    for _, desc in ipairs(elfObj:GetDescendants()) do
+        if desc:IsA("ProximityPrompt") then
+            return desc
+        end
+    end
+    if elfPos then
+        for _, desc in ipairs(workspace:GetDescendants()) do
+            if desc:IsA("ProximityPrompt") then
+                local parent = desc.Parent
+                local pPos = nil
+                if parent and parent:IsA("BasePart") then
+                    pPos = parent.Position
+                elseif parent and parent:IsA("Attachment") and parent.Parent and parent.Parent:IsA("BasePart") then
+                    pPos = parent.Parent.Position
+                elseif parent and parent:IsA("Model") then
+                    local ok, cf = pcall(function() return parent:GetPivot() end)
+                    if ok and cf then pPos = cf.Position end
+                end
+                if pPos and (pPos - elfPos).Magnitude <= 14 then
+                    return desc
+                end
+            end
+        end
+    end
+    return nil
+end
+local function makeProximityPromptsInstant()
+    for _, desc in ipairs(workspace:GetDescendants()) do
+        if desc:IsA("ProximityPrompt") then
+            pcall(function()
+                desc.HoldDuration = 0
+                desc.MaxActivationDistance = math.max(desc.MaxActivationDistance, 25)
+            end)
+        end
+    end
+end
+local findingElves = false
+EventsTab:Button({
+    Title = "Find All 12 Elfes",
+    Desc = "Makes ProximityPrompts instant, teleports through Elf1 to Elf12, and if a ProximityPrompt is found it waits 5 seconds and holds the prompt before notifying you when complete.",
+    Callback = function()
+        if findingElves then
+            WindUI:Notify({ Title = "Winter Wonderland", Content = "Already searching for all 12 elves!", Duration = 3 })
+            return
+        end
+        if not getgenv().AntiBanEnabled then
+            WindUI:Notify({ Title = "Ban Warning", Content = "Warning! There is a chance that you can get banned", Duration = 4 })
+        end
+        findingElves = true
+        makeProximityPromptsInstant()
+        WindUI:Notify({ Title = "Winter Wonderland", Content = "ProximityPrompts set to instant! Searching for Elf1 - Elf12...", Duration = 4 })
+        task.spawn(function()
+            local foundCount = 0
+            local triggeredCount = 0
+            for i = 1, 12 do
+                local elfName = "Elf" .. tostring(i)
+                local elfObj = workspace:FindFirstChild(elfName, true)
+                local targetCf = getTargetCFrame(elfObj)
+                local char = Players.LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if elfObj and targetCf and hrp then
+                    foundCount = foundCount + 1
+                    hrp.CFrame = targetCf + Vector3.new(0, 3, 0)
+                    makeProximityPromptsInstant()
+                    task.wait(0.25)
+                    local prompt = findElfPrompt(elfObj, targetCf.Position)
+                    if prompt then
+                        pcall(function()
+                            prompt.HoldDuration = 0
+                            prompt.Enabled = true
+                        end)
+                        task.wait(5)
+                        pcall(function()
+                            if prompt.InputHoldBegin then
+                                prompt:InputHoldBegin()
+                            end
+                            if type(fireproximityprompt) == "function" then
+                                fireproximityprompt(prompt)
+                            end
+                        end)
+                        task.wait(0.25)
+                        pcall(function()
+                            if prompt.InputHoldEnd then
+                                prompt:InputHoldEnd()
+                            end
+                        end)
+                        triggeredCount = triggeredCount + 1
+                    end
+                end
+                task.wait(0.2)
+            end
+            findingElves = false
+            WindUI:Notify({
+                Title = "Winter Wonderland Complete!",
+                Content = string.format("Finished checking Elf1-Elf12! Found: %d/12 | Held Prompts: %d", foundCount, triggeredCount),
+                Duration = 7
+            })
+        end)
     end,
 })
 ClientTab:Section({ Title = "Custom Audio Player" })
