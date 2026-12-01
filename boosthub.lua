@@ -259,12 +259,12 @@ end
 local Window = WindUI:CreateWindow({
     Title = "Boost Hub",
     Icon = "rocket",
-    SubTitle = "v1.0.0 | made by xeavz",
+    Author = "v1.0.1 | made by xeavz",
     TabWidth = 160,
-    Size = UDim2.fromOffset(600, 520),
+    Size = UDim2.fromOffset(580, 460),
     Theme = "Dark",
     ToggleKey = Enum.KeyCode.RightControl,
-    Transparent = false,
+    Transparent = true,
     HideSearchBar = false,
     User = {
         Enabled = true,
