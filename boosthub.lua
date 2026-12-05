@@ -300,7 +300,7 @@ WindUI:AddTheme({
 local Window = WindUI:CreateWindow({
     Title = "Boost Hub",
     Icon = "rocket",
-    Author = "v1.1.0 | made by xeavz",
+    Author = "xeavz",
     TabWidth = 160,
     Size = UDim2.fromOffset(580, 460),
     Theme = "Boost Dark",
